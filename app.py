@@ -42,12 +42,17 @@ st.markdown(
         .stApp { background-color: var(--background); }
         #MainMenu, footer, header { visibility: hidden; }
 
+        /* ================= MAIN CONTAINER ================= */
+        .main .block-container {
+            padding-top: 1.75rem !important;
+        }
+
         /* ================= SIDEBAR ================= */
         section[data-testid="stSidebar"] {
             background-color: var(--surface);
             border-right: 1px solid var(--outline);
         }
-        section[data-testid="stSidebar"] .block-container { padding-top: 1.75rem; }
+        section[data-testid="stSidebar"] .block-container { padding-top: 1.75rem !important; }
 
         .brand {
             font-size: 13px;
