@@ -39,12 +39,19 @@ st.markdown(
             --warning-border: #f3dca0;
         }
 
-        .stApp { background-color: var(--background); }
-        #MainMenu, footer, header { visibility: hidden; }
+        /* Sembunyikan tombol collapse bawaan Streamlit */
+        [data-testid="stSidebarCollapseButton"] { display: none !important; }
+        #MainMenu, footer, header { display: none !important; }
 
-        /* ================= MAIN CONTAINER ================= */
+        /* Hapus semua padding/margin wrapper Streamlit di area utama */
         .main .block-container {
-            padding-top: 1.75rem !important;
+            padding-top: 1.5rem !important;
+            padding-bottom: 1rem !important;
+        }
+        /* Streamlit v1.3x+ inject margin-top di elemen stMainBlockContainer */
+        [data-testid="stMainBlockContainer"],
+        .st-emotion-cache-zy6yx3 {
+            padding-top: 1.5rem !important;
         }
 
         /* ================= SIDEBAR ================= */
@@ -52,7 +59,7 @@ st.markdown(
             background-color: var(--surface);
             border-right: 1px solid var(--outline);
         }
-        section[data-testid="stSidebar"] .block-container { padding-top: 1.75rem !important; }
+        section[data-testid="stSidebar"] .block-container { padding-top: 1.75rem; }
 
         .brand {
             font-size: 13px;
@@ -154,6 +161,26 @@ st.markdown(
         [data-testid="stSidebar"] .stButton > button,
         [data-testid="stSidebar"] .stButton > button p {
             color: #ffffff !important;
+        }
+        /* Tombol toggle sidebar — tampil lebih kecil & subtle */
+        [data-testid="stMainBlockContainer"] > div:first-child .stButton > button {
+            background-color: var(--surface) !important;
+            color: var(--on-surface-muted) !important;
+            border: 1px solid var(--outline) !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            padding: 0.3rem 0.75rem !important;
+        }
+        [data-testid="stMainBlockContainer"] > div:first-child .stButton > button *{
+            color: var(--on-surface-muted) !important;
+        }
+        [data-testid="stMainBlockContainer"] > div:first-child .stButton > button:hover {
+            background-color: var(--primary-soft) !important;
+            color: var(--primary) !important;
+            border-color: var(--primary) !important;
+        }
+        [data-testid="stMainBlockContainer"] > div:first-child .stButton > button:hover * {
+            color: var(--primary) !important;
         }
 
         /* ================= HEADER HALAMAN ================= */
@@ -355,37 +382,45 @@ if "sim_iklan" not in st.session_state:
     st.session_state.sim_pred = pred0
     st.session_state.sim_delta = delta0
 
+if "sidebar_open" not in st.session_state:
+    st.session_state.sidebar_open = True
+
 # =====================================================================
 # SIDEBAR — Tuas Kebijakan (Intervensi)
 # =====================================================================
-with st.sidebar:
-    st.markdown('<div class="brand">Profit Policy Simulator</div>', unsafe_allow_html=True)
-    st.markdown('<hr class="sidebar-divider">', unsafe_allow_html=True)
-    st.markdown('<div class="panel-eyebrow">Tuas Kebijakan (Intervensi)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="panel-caption">Atur parameter, lalu jalankan simulasi.</div>', unsafe_allow_html=True)
+if st.session_state.sidebar_open:
+    with st.sidebar:
+        st.markdown('<div class="brand">Profit Policy Simulator</div>', unsafe_allow_html=True)
+        st.markdown('<hr class="sidebar-divider">', unsafe_allow_html=True)
+        st.markdown('<div class="panel-eyebrow">Tuas Kebijakan (Intervensi)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="panel-caption">Atur parameter, lalu jalankan simulasi.</div>', unsafe_allow_html=True)
 
-    iklan_slider = st.slider("Anggaran Iklan (Juta)", 0, 50, 10, key="iklan_input")
-    diskon_slider = st.slider("Besaran Diskon (%)", 0, 50, 10, key="diskon_input")
+        iklan_slider = st.slider("Anggaran Iklan (Juta)", 0, 50, st.session_state.sim_iklan, key="iklan_input")
+        diskon_slider = st.slider("Besaran Diskon (%)", 0, 50, st.session_state.sim_diskon, key="diskon_input")
 
-    is_dirty = (iklan_slider != st.session_state.sim_iklan) or (diskon_slider != st.session_state.sim_diskon)
+        is_dirty = (iklan_slider != st.session_state.sim_iklan) or (diskon_slider != st.session_state.sim_diskon)
 
-    st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-    run_clicked = st.button("Run Simulation", use_container_width=True)
+        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+        run_clicked = st.button("Run Simulation", use_container_width=True)
 
-    if run_clicked:
-        pred, delta = run_simulation(iklan_slider, diskon_slider)
-        st.session_state.sim_iklan = iklan_slider
-        st.session_state.sim_diskon = diskon_slider
-        st.session_state.sim_pred = pred
-        st.session_state.sim_delta = delta
-        st.toast("Simulasi berhasil dijalankan.")
-        is_dirty = False
+        if run_clicked:
+            pred, delta = run_simulation(iklan_slider, diskon_slider)
+            st.session_state.sim_iklan = iklan_slider
+            st.session_state.sim_diskon = diskon_slider
+            st.session_state.sim_pred = pred
+            st.session_state.sim_delta = delta
+            st.toast("Simulasi berhasil dijalankan.")
+            is_dirty = False
 
-    if is_dirty:
-        st.markdown(
-            '<div class="hint-box">Slider sudah diubah. Tekan <b>Run Simulation</b> untuk memperbarui hasil.</div>',
-            unsafe_allow_html=True,
-        )
+        if is_dirty:
+            st.markdown(
+                '<div class="hint-box">Slider sudah diubah. Tekan <b>Run Simulation</b> untuk memperbarui hasil.</div>',
+                unsafe_allow_html=True,
+            )
+else:
+    iklan_slider = st.session_state.sim_iklan
+    diskon_slider = st.session_state.sim_diskon
+    is_dirty = False
 
 # =====================================================================
 # Ambil hasil simulasi terakhir yang sudah dijalankan (dari session_state)
@@ -394,6 +429,16 @@ hasil_pred = st.session_state.sim_pred
 delta = st.session_state.sim_delta
 applied_iklan = st.session_state.sim_iklan
 applied_diskon = st.session_state.sim_diskon
+
+# =====================================================================
+# MAIN — Tombol Toggle Sidebar
+# =====================================================================
+toggle_label = "« Tutup Panel" if st.session_state.sidebar_open else "» Buka Panel"
+toggle_col, _ = st.columns([1, 5])
+with toggle_col:
+    if st.button(toggle_label, key="sidebar_toggle"):
+        st.session_state.sidebar_open = not st.session_state.sidebar_open
+        st.rerun()
 
 # =====================================================================
 # MAIN — Header Halaman
