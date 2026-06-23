@@ -9,7 +9,7 @@ from sklearn.linear_model import LinearRegression
 st.set_page_config(
     page_title="Profit Policy Simulator",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 # =====================================================================
@@ -39,8 +39,15 @@ st.markdown(
             --warning-border: #f3dca0;
         }
 
-        /* Sembunyikan tombol collapse bawaan Streamlit */
-        [data-testid="stSidebarCollapseButton"] { display: none !important; }
+        /* Sembunyikan tombol collapse bawaan tapi tetap bisa diklik JS */
+        [data-testid="stSidebarCollapseButton"] {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            position: fixed !important;
+            width: 0 !important;
+            height: 0 !important;
+            overflow: hidden !important;
+        }
         #MainMenu, footer, header { display: none !important; }
 
         /* Hapus semua padding/margin wrapper Streamlit di area utama */
@@ -388,39 +395,34 @@ if "sidebar_open" not in st.session_state:
 # =====================================================================
 # SIDEBAR — Tuas Kebijakan (Intervensi)
 # =====================================================================
-if st.session_state.sidebar_open:
-    with st.sidebar:
-        st.markdown('<div class="brand">Profit Policy Simulator</div>', unsafe_allow_html=True)
-        st.markdown('<hr class="sidebar-divider">', unsafe_allow_html=True)
-        st.markdown('<div class="panel-eyebrow">Tuas Kebijakan (Intervensi)</div>', unsafe_allow_html=True)
-        st.markdown('<div class="panel-caption">Atur parameter, lalu jalankan simulasi.</div>', unsafe_allow_html=True)
+with st.sidebar:
+    st.markdown('<div class="brand">Profit Policy Simulator</div>', unsafe_allow_html=True)
+    st.markdown('<hr class="sidebar-divider">', unsafe_allow_html=True)
+    st.markdown('<div class="panel-eyebrow">Tuas Kebijakan (Intervensi)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="panel-caption">Atur parameter, lalu jalankan simulasi.</div>', unsafe_allow_html=True)
 
-        iklan_slider = st.slider("Anggaran Iklan (Juta)", 0, 50, st.session_state.sim_iklan, key="iklan_input")
-        diskon_slider = st.slider("Besaran Diskon (%)", 0, 50, st.session_state.sim_diskon, key="diskon_input")
+    iklan_slider = st.slider("Anggaran Iklan (Juta)", 0, 50, st.session_state.sim_iklan, key="iklan_input")
+    diskon_slider = st.slider("Besaran Diskon (%)", 0, 50, st.session_state.sim_diskon, key="diskon_input")
 
-        is_dirty = (iklan_slider != st.session_state.sim_iklan) or (diskon_slider != st.session_state.sim_diskon)
+    is_dirty = (iklan_slider != st.session_state.sim_iklan) or (diskon_slider != st.session_state.sim_diskon)
 
-        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-        run_clicked = st.button("Run Simulation", use_container_width=True)
+    st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+    run_clicked = st.button("Run Simulation", use_container_width=True)
 
-        if run_clicked:
-            pred, delta = run_simulation(iklan_slider, diskon_slider)
-            st.session_state.sim_iklan = iklan_slider
-            st.session_state.sim_diskon = diskon_slider
-            st.session_state.sim_pred = pred
-            st.session_state.sim_delta = delta
-            st.toast("Simulasi berhasil dijalankan.")
-            is_dirty = False
+    if run_clicked:
+        pred, delta = run_simulation(iklan_slider, diskon_slider)
+        st.session_state.sim_iklan = iklan_slider
+        st.session_state.sim_diskon = diskon_slider
+        st.session_state.sim_pred = pred
+        st.session_state.sim_delta = delta
+        st.toast("Simulasi berhasil dijalankan.")
+        is_dirty = False
 
-        if is_dirty:
-            st.markdown(
-                '<div class="hint-box">Slider sudah diubah. Tekan <b>Run Simulation</b> untuk memperbarui hasil.</div>',
-                unsafe_allow_html=True,
-            )
-else:
-    iklan_slider = st.session_state.sim_iklan
-    diskon_slider = st.session_state.sim_diskon
-    is_dirty = False
+    if is_dirty:
+        st.markdown(
+            '<div class="hint-box">Slider sudah diubah. Tekan <b>Run Simulation</b> untuk memperbarui hasil.</div>',
+            unsafe_allow_html=True,
+        )
 
 # =====================================================================
 # Ambil hasil simulasi terakhir yang sudah dijalankan (dari session_state)
@@ -431,14 +433,41 @@ applied_iklan = st.session_state.sim_iklan
 applied_diskon = st.session_state.sim_diskon
 
 # =====================================================================
-# MAIN — Tombol Toggle Sidebar
+# MAIN — Tombol Toggle Sidebar (via components.html agar tidak ikut re-render)
 # =====================================================================
-toggle_label = "« Tutup Panel" if st.session_state.sidebar_open else "» Buka Panel"
-toggle_col, _ = st.columns([1, 5])
-with toggle_col:
-    if st.button(toggle_label, key="sidebar_toggle"):
-        st.session_state.sidebar_open = not st.session_state.sidebar_open
-        st.rerun()
+import streamlit.components.v1 as components
+components.html(
+    """
+    <style>
+        body { margin: 0; padding: 0; background: transparent; }
+        button {
+            background: #ffffff;
+            color: #5b6472;
+            border: 1px solid #e1e4ea;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 14px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.15s ease;
+        }
+        button:hover {
+            background: #eaedfa;
+            color: #00288e;
+            border-color: #00288e;
+        }
+    </style>
+    <button onclick="toggleSidebar()">&#171; Tutup / Buka Panel</button>
+    <script>
+        function toggleSidebar() {
+            const btn = window.parent.document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+            if (btn) btn.click();
+        }
+    </script>
+    """,
+    height=40,
+)
 
 # =====================================================================
 # MAIN — Header Halaman
